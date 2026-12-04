@@ -39,8 +39,9 @@ class Segmentation:
 
 
 @torch.no_grad()
-def segment_volume(model: torch.nn.Module, volume: np.ndarray, spacing, tta: bool = True,
-                   batch_size: int = 16) -> Segmentation:
+def segment_volume(
+    model: torch.nn.Module, volume: np.ndarray, spacing, tta: bool = True, batch_size: int = 16
+) -> Segmentation:
     """Slice-wise segmentation at native resolution, with optional flip test-time augmentation."""
     device = next(model.parameters()).device
     x, _ = to_network_space(volume, spacing)
@@ -54,8 +55,9 @@ def segment_volume(model: torch.nn.Module, volume: np.ndarray, spacing, tta: boo
         probs.append(p.cpu())
     native = from_network_space(torch.cat(probs), volume.shape[:2], spacing)  # [Z, C, H, W]
     native = native.permute(1, 2, 3, 0).numpy()  # [C, H, W, Z]
-    return Segmentation(labels=native.argmax(0).astype(np.uint8), probs=native.astype(np.float32),
-                        spacing=tuple(spacing))
+    return Segmentation(
+        labels=native.argmax(0).astype(np.uint8), probs=native.astype(np.float32), spacing=tuple(spacing)
+    )
 
 
 def analyse_patient(model, ed_path, es_path, bsa: float | None = None, tta: bool = True) -> dict:
@@ -64,5 +66,10 @@ def analyse_patient(model, ed_path, es_path, bsa: float | None = None, tta: bool
     es_vol, es_sp = load_nifti(es_path)
     ed = segment_volume(model, ed_vol, ed_sp, tta)
     es = segment_volume(model, es_vol, es_sp, tta)
-    return {"ED": ed, "ES": es, "ED_image": ed_vol, "ES_image": es_vol,
-            "indices": cardiac_indices(ed.labels, es.labels, ed_sp, es_sp, bsa)}
+    return {
+        "ED": ed,
+        "ES": es,
+        "ED_image": ed_vol,
+        "ES_image": es_vol,
+        "indices": cardiac_indices(ed.labels, es.labels, ed_sp, es_sp, bsa),
+    }

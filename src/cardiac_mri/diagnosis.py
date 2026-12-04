@@ -22,8 +22,18 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from cardiac_mri.data import Patient
 from cardiac_mri.function import cardiac_indices
 
-FEATURES = ["LV_EDV_i", "LV_ESV_i", "LV_EF", "RV_EDV_i", "RV_ESV_i", "RV_EF", "MYO_mass_i",
-            "RV_LV_EDV_ratio", "MYO_LV_ratio", "MYO_ES_ED_ratio"]
+FEATURES = [
+    "LV_EDV_i",
+    "LV_ESV_i",
+    "LV_EF",
+    "RV_EDV_i",
+    "RV_ESV_i",
+    "RV_EF",
+    "MYO_mass_i",
+    "RV_LV_EDV_ratio",
+    "MYO_LV_ratio",
+    "MYO_ES_ED_ratio",
+]
 
 
 def features_from_masks(ed_mask, es_mask, ed_spacing, es_spacing, bsa: float | None) -> dict[str, float]:
@@ -53,8 +63,9 @@ def cross_validate(patients: list[Patient], folds: int = 5, seed: int = 42) -> d
     folds = min(folds, int(pd.Series(y).value_counts().min()))
     pred = cross_val_predict(make_classifier(seed), X, y, cv=StratifiedKFold(folds, shuffle=True, random_state=seed))
     labels = sorted(set(y))
-    cm = pd.crosstab(pd.Series(y, name="true"), pd.Series(pred, name="pred")).reindex(index=labels, columns=labels,
-                                                                                     fill_value=0)
+    cm = pd.crosstab(pd.Series(y, name="true"), pd.Series(pred, name="pred")).reindex(
+        index=labels, columns=labels, fill_value=0
+    )
     return {"accuracy": float((pred == y).mean()), "folds": folds, "n": len(y), "confusion": cm.to_dict()}
 
 

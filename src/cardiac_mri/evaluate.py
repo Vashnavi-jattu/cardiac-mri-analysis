@@ -22,9 +22,14 @@ from cardiac_mri.function import agreement, cardiac_indices  # noqa: E402
 from cardiac_mri.inference import analyse_patient  # noqa: E402
 from cardiac_mri.metrics import volume_scores  # noqa: E402
 
-CLINICAL = {"LV_EF": "LV ejection fraction (%)", "LV_EDV": "LV end-diastolic volume (ml)",
-            "LV_ESV": "LV end-systolic volume (ml)", "RV_EF": "RV ejection fraction (%)",
-            "RV_EDV": "RV end-diastolic volume (ml)", "MYO_mass": "Myocardial mass (g)"}
+CLINICAL = {
+    "LV_EF": "LV ejection fraction (%)",
+    "LV_EDV": "LV end-diastolic volume (ml)",
+    "LV_ESV": "LV end-systolic volume (ml)",
+    "RV_EF": "RV ejection fraction (%)",
+    "RV_EDV": "RV end-diastolic volume (ml)",
+    "MYO_mass": "Myocardial mass (g)",
+}
 
 
 def ground_truth_indices(p: Patient) -> dict[str, float]:
@@ -50,8 +55,10 @@ def evaluate(model, patients: list[Patient], out_dir: str | Path, tta: bool = Tr
             row[f"pred_{k}"] = res["indices"][k]
             row[f"gt_{k}"] = gt_idx[k]
         rows.append(row)
-        print(f"{p.pid} ({p.group}): Dice LV {row['ED_dice_LV']:.3f}/{row['ES_dice_LV']:.3f}  "
-              f"EF pred {row['pred_LV_EF']:.1f}% vs gt {row['gt_LV_EF']:.1f}%")
+        print(
+            f"{p.pid} ({p.group}): Dice LV {row['ED_dice_LV']:.3f}/{row['ES_dice_LV']:.3f}  "
+            f"EF pred {row['pred_LV_EF']:.1f}% vs gt {row['gt_LV_EF']:.1f}%"
+        )
     df = pd.DataFrame(rows)
     df.to_csv(out_dir / "per_patient.csv", index=False)
 

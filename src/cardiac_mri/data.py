@@ -87,9 +87,15 @@ def load_patient(folder: str | Path) -> Patient:
             return None
 
     return Patient(
-        pid=folder.name, folder=folder, ed=int(info["ED"]), es=int(info["ES"]),
-        group=info.get("Group"), height=num("Height"), weight=num("Weight"),
-        frames=int(num("NbFrame")) if num("NbFrame") else None, meta=info,
+        pid=folder.name,
+        folder=folder,
+        ed=int(info["ED"]),
+        es=int(info["ES"]),
+        group=info.get("Group"),
+        height=num("Height"),
+        weight=num("Weight"),
+        frames=int(num("NbFrame")) if num("NbFrame") else None,
+        meta=info,
     )
 
 
@@ -131,8 +137,13 @@ def _center_crop_or_pad(x: torch.Tensor, size: int) -> torch.Tensor:
     return x[..., top : top + size, left : left + size]
 
 
-def to_network_space(vol: np.ndarray, spacing: tuple[float, ...], mask: np.ndarray | None = None,
-                     crop: int = CROP, target: float = TARGET_SPACING):
+def to_network_space(
+    vol: np.ndarray,
+    spacing: tuple[float, ...],
+    mask: np.ndarray | None = None,
+    crop: int = CROP,
+    target: float = TARGET_SPACING,
+):
     """Native [H, W, Z] -> network input [Z, 1, crop, crop] (and labels [Z, crop, crop])."""
     img = torch.from_numpy(normalize_volume(vol)).float().permute(2, 0, 1)[:, None]  # [Z, 1, H, W]
     h, w = vol.shape[:2]
@@ -145,15 +156,22 @@ def to_network_space(vol: np.ndarray, spacing: tuple[float, ...], mask: np.ndarr
     return img, _center_crop_or_pad(lab, crop)[:, 0].long()
 
 
-def from_network_space(probs: torch.Tensor, native_hw: tuple[int, int], spacing: tuple[float, ...],
-                       target: float = TARGET_SPACING) -> torch.Tensor:
+def from_network_space(
+    probs: torch.Tensor, native_hw: tuple[int, int], spacing: tuple[float, ...], target: float = TARGET_SPACING
+) -> torch.Tensor:
     """Network probabilities [Z, C, crop, crop] -> native-resolution probabilities [Z, C, H, W]."""
     h, w = native_hw
     new_hw = (max(1, round(h * spacing[0] / target)), max(1, round(w * spacing[1] / target)))
     crop = probs.shape[-1]
     # Undo the crop/pad: place the crop back in the centre of a resampled-size canvas.
-    canvas = torch.zeros(probs.shape[0], probs.shape[1], max(new_hw[0], crop), max(new_hw[1], crop),
-                         dtype=probs.dtype, device=probs.device)
+    canvas = torch.zeros(
+        probs.shape[0],
+        probs.shape[1],
+        max(new_hw[0], crop),
+        max(new_hw[1], crop),
+        dtype=probs.dtype,
+        device=probs.device,
+    )
     canvas[:, 0] = 1.0  # outside the crop is background
     ch, cw = canvas.shape[-2:]
     top, left = (ch - crop) // 2, (cw - crop) // 2

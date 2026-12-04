@@ -21,8 +21,9 @@ def volume_ml(mask: np.ndarray, label: int, spacing: tuple[float, ...]) -> float
     return float((mask == label).sum() * np.prod(spacing[:3]) / 1000.0)
 
 
-def cardiac_indices(ed_mask: np.ndarray, es_mask: np.ndarray, ed_spacing, es_spacing,
-                    bsa: float | None = None) -> dict[str, float]:
+def cardiac_indices(
+    ed_mask: np.ndarray, es_mask: np.ndarray, ed_spacing, es_spacing, bsa: float | None = None
+) -> dict[str, float]:
     out: dict[str, float] = {}
     for name, label in (("LV", LV), ("RV", RV)):
         edv = volume_ml(ed_mask, label, ed_spacing)

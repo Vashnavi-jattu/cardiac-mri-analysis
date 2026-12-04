@@ -16,9 +16,13 @@ class DoubleConv(nn.Module):
     def __init__(self, in_c: int, out_c: int, dropout: float = 0.0) -> None:
         super().__init__()
         self.net = nn.Sequential(
-            nn.Conv2d(in_c, out_c, 3, padding=1, bias=False), nn.BatchNorm2d(out_c), nn.ReLU(inplace=True),
+            nn.Conv2d(in_c, out_c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_c),
+            nn.ReLU(inplace=True),
             nn.Dropout2d(dropout) if dropout else nn.Identity(),
-            nn.Conv2d(out_c, out_c, 3, padding=1, bias=False), nn.BatchNorm2d(out_c), nn.ReLU(inplace=True),
+            nn.Conv2d(out_c, out_c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_c),
+            nn.ReLU(inplace=True),
         )
 
     def forward(self, x):
@@ -29,9 +33,12 @@ class ResBlock(nn.Module):
     def __init__(self, in_c: int, out_c: int, dropout: float = 0.0) -> None:
         super().__init__()
         self.body = nn.Sequential(
-            nn.Conv2d(in_c, out_c, 3, padding=1, bias=False), nn.BatchNorm2d(out_c), nn.ReLU(inplace=True),
+            nn.Conv2d(in_c, out_c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_c),
+            nn.ReLU(inplace=True),
             nn.Dropout2d(dropout) if dropout else nn.Identity(),
-            nn.Conv2d(out_c, out_c, 3, padding=1, bias=False), nn.BatchNorm2d(out_c),
+            nn.Conv2d(out_c, out_c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_c),
         )
         self.skip = nn.Conv2d(in_c, out_c, 1, bias=False) if in_c != out_c else nn.Identity()
 
@@ -42,8 +49,15 @@ class ResBlock(nn.Module):
 class UNet(nn.Module):
     block = DoubleConv
 
-    def __init__(self, in_channels: int = 1, num_classes: int = 4, base: int = 32, depth: int = 4,
-                 dropout: float = 0.0, dilated_bottleneck: bool = False) -> None:
+    def __init__(
+        self,
+        in_channels: int = 1,
+        num_classes: int = 4,
+        base: int = 32,
+        depth: int = 4,
+        dropout: float = 0.0,
+        dilated_bottleneck: bool = False,
+    ) -> None:
         super().__init__()
         widths = [base * 2**i for i in range(depth)]
         self.encoders = nn.ModuleList()
@@ -54,9 +68,13 @@ class UNet(nn.Module):
         bott = prev * 2
         if dilated_bottleneck:
             self.bottleneck = nn.Sequential(
-                nn.Conv2d(prev, bott, 3, padding=2, dilation=2, bias=False), nn.BatchNorm2d(bott), nn.ReLU(True),
+                nn.Conv2d(prev, bott, 3, padding=2, dilation=2, bias=False),
+                nn.BatchNorm2d(bott),
+                nn.ReLU(True),
                 nn.Dropout2d(dropout) if dropout else nn.Identity(),
-                nn.Conv2d(bott, bott, 3, padding=4, dilation=4, bias=False), nn.BatchNorm2d(bott), nn.ReLU(True),
+                nn.Conv2d(bott, bott, 3, padding=4, dilation=4, bias=False),
+                nn.BatchNorm2d(bott),
+                nn.ReLU(True),
             )
         else:
             self.bottleneck = self.block(prev, bott, dropout)
@@ -83,8 +101,9 @@ class UNet(nn.Module):
 class ResUNet(UNet):
     block = ResBlock
 
-    def __init__(self, in_channels: int = 1, num_classes: int = 4, base: int = 32, depth: int = 4,
-                 dropout: float = 0.1) -> None:
+    def __init__(
+        self, in_channels: int = 1, num_classes: int = 4, base: int = 32, depth: int = 4, dropout: float = 0.1
+    ) -> None:
         super().__init__(in_channels, num_classes, base, depth, dropout, dilated_bottleneck=True)
 
 
@@ -109,7 +128,9 @@ class ResNetUNet(nn.Module):
 
     @staticmethod
     def _up(in_c, skip_c, out_c):
-        return nn.ModuleDict({"up": nn.ConvTranspose2d(in_c, in_c, 2, stride=2), "conv": DoubleConv(in_c + skip_c, out_c)})
+        return nn.ModuleDict(
+            {"up": nn.ConvTranspose2d(in_c, in_c, 2, stride=2), "conv": DoubleConv(in_c + skip_c, out_c)}
+        )
 
     @staticmethod
     def _decode(block, x, skip=None):

@@ -1,9 +1,9 @@
 """Command-line interface.
 
-    cardiac experiment --data data/acdc/training --test-data data/acdc/testing --out runs/unet
-    cardiac experiment --data data/acdc_testing --holdout-per-group 2 --out runs/dev   # one folder only
-    cardiac predict --checkpoint runs/unet/best.pt --patient data/acdc/testing/patient101
-    cardiac export --checkpoint runs/unet/best.pt --out runs/unet/model.onnx
+cardiac experiment --data data/acdc/training --test-data data/acdc/testing --out runs/unet
+cardiac experiment --data data/acdc_testing --holdout-per-group 2 --out runs/dev   # one folder only
+cardiac predict --checkpoint runs/unet/best.pt --patient data/acdc/testing/patient101
+cardiac export --checkpoint runs/unet/best.pt --out runs/unet/model.onnx
 """
 
 from __future__ import annotations
@@ -43,9 +43,19 @@ def cmd_experiment(args) -> None:
     print(f"{len(train_pool)} development patients, {len(test)} test patients: {sorted(test_ids)}")
 
     # 1. segmentation network
-    summary = train(args.data, out, holdout=sorted(test_ids), max_batches=args.max_batches, device=args.device,
-                    model=args.model, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, seed=args.seed,
-                    model_args=json.loads(args.model_args) if args.model_args else None)
+    summary = train(
+        args.data,
+        out,
+        holdout=sorted(test_ids),
+        max_batches=args.max_batches,
+        device=args.device,
+        model=args.model,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        seed=args.seed,
+        model_args=json.loads(args.model_args) if args.model_args else None,
+    )
     model = load_model(out / "best.pt", args.device)
 
     # 2. segmentation + clinical evaluation on the untouched test patients
@@ -73,8 +83,10 @@ def print_report(report: dict) -> None:
     seg, clin = report["test"]["segmentation"], report["test"]["clinical"]
     print("\n=== Test set ({} patients) ===".format(report["test"]["patients"]))
     for s in ("LV", "RV", "MYO"):
-        print(f"  {s:3s}  Dice {seg[f'dice_{s}']['mean']:.3f} +- {seg[f'dice_{s}']['std']:.3f}   "
-              f"HD95 {seg[f'hd95_{s}']['mean']:.1f} mm")
+        print(
+            f"  {s:3s}  Dice {seg[f'dice_{s}']['mean']:.3f} +- {seg[f'dice_{s}']['std']:.3f}   "
+            f"HD95 {seg[f'hd95_{s}']['mean']:.1f} mm"
+        )
     for k, a in clin.items():
         print(f"  {k:9s} MAE {a['mae']:.2f}  r {a['pearson_r']:.3f}  bias {a['bias']:+.2f}")
     print(f"  Diagnosis (5-fold CV, GT features): {report['diagnosis_cv']['accuracy']:.1%}")
@@ -90,8 +102,10 @@ def cmd_predict(args) -> None:
     p = load_patient(args.patient)
     res = analyse_patient(model, p.image_path("ED"), p.image_path("ES"), p.bsa)
     idx = res["indices"]
-    print(f"{p.pid}: LV EF {idx['LV_EF']:.1f}% ({interpret_lvef(idx['LV_EF'])}), "
-          f"LV EDV {idx['LV_EDV']:.0f} ml, RV EF {idx['RV_EF']:.1f}%, myocardial mass {idx['MYO_mass']:.0f} g")
+    print(
+        f"{p.pid}: LV EF {idx['LV_EF']:.1f}% ({interpret_lvef(idx['LV_EF'])}), "
+        f"LV EDV {idx['LV_EDV']:.0f} ml, RV EF {idx['RV_EF']:.1f}%, myocardial mass {idx['MYO_mass']:.0f} g"
+    )
     print(json.dumps({k: round(v, 2) for k, v in idx.items()}, indent=2))
 
 
@@ -103,13 +117,22 @@ def cmd_export(args) -> None:
 
     model = load_model(args.checkpoint, "cpu")
     dummy = torch.randn(1, 1, CROP, CROP)
-    torch.onnx.export(model, dummy, args.out, input_names=["image"], output_names=["logits"],
-                      dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}}, opset_version=17)
+    torch.onnx.export(
+        model,
+        dummy,
+        args.out,
+        input_names=["image"],
+        output_names=["logits"],
+        dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}},
+        opset_version=17,
+    )
     print(f"Exported ONNX model to {args.out}")
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="cardiac", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        prog="cardiac", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     e = sub.add_parser("experiment", help="train, evaluate and fit the diagnosis model")
@@ -118,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--holdout-per-group", type=int, default=2)
     e.add_argument("--out", required=True)
     e.add_argument("--model", default="unet", choices=["unet", "res_unet", "resnet_unet"])
-    e.add_argument("--model-args", help='JSON, e.g. \'{"base": 48}\'')
+    e.add_argument("--model-args", help="JSON, e.g. '{\"base\": 48}'")
     e.add_argument("--epochs", type=int, default=60)
     e.add_argument("--batch-size", type=int, default=16)
     e.add_argument("--lr", type=float, default=1e-3)

@@ -30,8 +30,14 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
-def train(data_roots: list[str], out_dir: str | Path, holdout: list[str] | None = None,
-          max_batches: int | None = None, device: str = "auto", **overrides: Any) -> dict[str, Any]:
+def train(
+    data_roots: list[str],
+    out_dir: str | Path,
+    holdout: list[str] | None = None,
+    max_batches: int | None = None,
+    device: str = "auto",
+    **overrides: Any,
+) -> dict[str, Any]:
     """Train and save ``best.pt`` (highest mean validation Dice) plus ``history.json`` in ``out_dir``.
 
     ``holdout`` lists patient ids that must never be seen in training or validation (the test set).
@@ -87,26 +93,50 @@ def train(data_roots: list[str], out_dir: str | Path, holdout: list[str] | None 
                 val_losses.append(loss_fn(logits, y).item())
                 dices.append(batch_dice(logits, y).cpu())
         d = torch.stack(dices).mean(0).tolist()
-        row = {"epoch": epoch, "train_loss": float(np.mean(losses)), "val_loss": float(np.mean(val_losses)),
-               "val_dice_RV": d[0], "val_dice_MYO": d[1], "val_dice_LV": d[2], "val_dice_mean": float(np.mean(d)),
-               "lr": sched.get_last_lr()[0]}
+        row = {
+            "epoch": epoch,
+            "train_loss": float(np.mean(losses)),
+            "val_loss": float(np.mean(val_losses)),
+            "val_dice_RV": d[0],
+            "val_dice_MYO": d[1],
+            "val_dice_LV": d[2],
+            "val_dice_mean": float(np.mean(d)),
+            "lr": sched.get_last_lr()[0],
+        }
         history.append(row)
         improved = row["val_dice_mean"] > best
         if improved:
             best, bad = row["val_dice_mean"], 0
-            torch.save({"state_dict": model.state_dict(), "model": cfg["model"], "model_args": cfg["model_args"],
-                        "epoch": epoch, "val_dice_mean": best, "config": cfg}, out_dir / "best.pt")
+            torch.save(
+                {
+                    "state_dict": model.state_dict(),
+                    "model": cfg["model"],
+                    "model_args": cfg["model_args"],
+                    "epoch": epoch,
+                    "val_dice_mean": best,
+                    "config": cfg,
+                },
+                out_dir / "best.pt",
+            )
         else:
             bad += 1
-        print(f"[{epoch:3d}/{cfg['epochs']}] loss {row['train_loss']:.4f}/{row['val_loss']:.4f}  "
-              f"Dice RV {d[0]:.3f} MYO {d[1]:.3f} LV {d[2]:.3f}{'  *' if improved else ''}")
+        print(
+            f"[{epoch:3d}/{cfg['epochs']}] loss {row['train_loss']:.4f}/{row['val_loss']:.4f}  "
+            f"Dice RV {d[0]:.3f} MYO {d[1]:.3f} LV {d[2]:.3f}{'  *' if improved else ''}"
+        )
         (out_dir / "history.json").write_text(json.dumps(history, indent=2))
         if cfg["patience"] and bad >= cfg["patience"]:
             print(f"Early stopping after {epoch} epochs")
             break
 
-    summary = {"best_val_dice_mean": best, "epochs_run": epoch, "train_minutes": round((time.time() - start) / 60, 2),
-               "parameters": n_params, "train_patients": [p.pid for p in train_p],
-               "val_patients": [p.pid for p in val_p], "config": cfg}
+    summary = {
+        "best_val_dice_mean": best,
+        "epochs_run": epoch,
+        "train_minutes": round((time.time() - start) / 60, 2),
+        "parameters": n_params,
+        "train_patients": [p.pid for p in train_p],
+        "val_patients": [p.pid for p in val_p],
+        "config": cfg,
+    }
     (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2))
     return summary
