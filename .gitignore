@@ -1,0 +1,18 @@
+# environments
+.venv/
+venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# data, checkpoints and run outputs (never commit patient data)
+data/
+runs/
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.nii
+*.nii.gz
+.DS_Store
