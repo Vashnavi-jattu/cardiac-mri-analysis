@@ -50,6 +50,10 @@ python app/app.py --checkpoint runs/unet/best.pt --classifier runs/unet/diagnosi
 
 # Tests
 pytest
+
+# Deploy the demo to a Hugging Face Space (code, model and classifier only; no patient data)
+hf auth login
+python scripts/deploy_space.py --run runs/unet --space-id <your-username>/cardiac-mri-analysis --public
 ```
 
 Training uses CUDA, Apple-silicon (MPS) or CPU automatically.

@@ -16,3 +16,4 @@ runs/
 *.nii
 *.nii.gz
 .DS_Store
+build/
