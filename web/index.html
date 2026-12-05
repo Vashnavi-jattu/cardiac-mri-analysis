@@ -25,14 +25,28 @@
         <div class="stat"><span class="num">0</span><span class="lbl">Bytes uploaded</span></div>
       </div>
       <div class="cta">
-        <a class="btn primary" href="#analyse">Analyse a scan</a>
+        <a class="btn primary" href="#examples">See examples</a>
+        <a class="btn ghost" href="#analyse">Analyse your own scan</a>
         <a class="btn ghost" href="https://github.com/Vashnavi-jattu/cardiac-mri-analysis" target="_blank" rel="noopener">View code on GitHub</a>
       </div>
     </div>
   </header>
 
-  <main class="wrap" id="analyse">
-    <div class="grid">
+  <main class="wrap">
+    <section class="card examples" id="examples">
+      <div class="card-head">
+        <h2>Examples: one held-out patient per diagnosis</h2>
+        <span class="muted small">Network vs expert outline, mid-ventricle, end-diastole</span>
+      </div>
+      <p class="muted">These patients were never seen in training. Each strip shows the MRI slice, the network's
+        segmentation and the cardiologist's reference outline, with the measurements derived from each.
+        Patients were chosen by ID, not by score, so the one misdiagnosis on the test set is included.</p>
+      <div class="example-tabs" id="example-tabs" role="tablist"></div>
+      <div id="example-view" class="example-view"></div>
+      <p class="credit">Images: ACDC dataset, Bernard et al., <i>IEEE Transactions on Medical Imaging</i> 37(11), 2018.</p>
+    </section>
+
+    <div class="grid" id="analyse">
       <section class="card controls">
         <h2><span class="step">1</span> Load a study</h2>
         <label class="drop" id="ed-drop">

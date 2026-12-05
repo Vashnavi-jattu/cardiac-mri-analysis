@@ -74,6 +74,8 @@ pytest
 # In-browser demo: export the network to ONNX and the diagnosis forest to JSON (both checked
 # against PyTorch / scikit-learn), preview locally, then deploy as a free static Hugging Face Space
 python scripts/build_web.py --run runs/unet
+python scripts/make_examples.py --run runs/unet --data data/acdc/testing \
+    --patients patient101 patient111 patient121 patient131 patient141   # example figures (no scans)
 python -m http.server 8000      # then open http://localhost:8000/web/
 hf auth login
 python scripts/deploy_space.py --space-id <your-username>/cardiac-mri-analysis --public

@@ -255,5 +255,57 @@ async function fromQuery() {
   await analyse(ed, es);
 }
 
+const LABEL = {
+  LV_EF: ["LV ejection fraction", "pts"], LV_EDV: ["LV end-diastolic volume", "ml"], LV_ESV: ["LV end-systolic volume", "ml"],
+  RV_EF: ["RV ejection fraction", "pts"], MYO_mass: ["Myocardial mass", "g"],
+};
+const MISS_NOTES = {
+  patient121: "Why it failed: the network's right ventricle is 13 % smaller than the expert's at end-diastole (107 vs 123 ml/m²), so the RV/LV size ratio falls from 1.43 to 1.27 and the heart looks normal. Given the expert's outline, the same classifier answers \"abnormal RV\" (87 %): the error comes from segmentation, not the classifier.",
+};
+
+async function showExamples() {
+  let examples;
+  try {
+    examples = await (await fetch("examples/examples.json")).json();
+  } catch {
+    $("examples").hidden = true;
+    return;
+  }
+  const show = (i) => {
+    const e = examples[i];
+    const ok = e.predicted_group === e.group;
+    document.querySelectorAll("#example-tabs button").forEach((b, j) => b.classList.toggle("active", j === i));
+    const rows = Object.entries(e.measurements).map(([k, m]) => {
+      const d = m.predicted - m.expert;
+      return `<tr><td>${LABEL[k][0]}</td><td>${m.predicted.toFixed(1)}</td><td>${m.expert.toFixed(1)}</td>
+        <td class="diff">${d >= 0 ? "+" : ""}${d.toFixed(1)} ${LABEL[k][1]}</td></tr>`;
+    }).join("");
+    $("example-view").innerHTML = `
+      <div class="strip">
+        <img src="${e.image}" alt="${GROUPS[e.group]} patient: MRI slice, network segmentation and expert segmentation" loading="lazy">
+        <div class="strip-labels"><span>MRI</span><span>Network</span><span>Expert</span></div>
+      </div>
+      <div>
+        <div class="verdict ${ok ? "ok" : "miss"}">
+          <div class="k">True diagnosis</div><div class="v">${GROUPS[e.group]}</div>
+          <div class="k" style="margin-top:6px">Predicted</div>
+          <div class="v">${ok ? "✓" : "✗"} ${GROUPS[e.predicted_group]} <small>${Math.round(100 * e.confidence)} %</small></div>
+          ${!ok && MISS_NOTES[e.id] ? `<div class="note">${MISS_NOTES[e.id]}</div>` : ""}
+        </div>
+        <table class="compare-table">
+          <thead><tr><th></th><th>Network</th><th>Expert</th><th>Diff</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="hint">Dice: LV ${e.dice.LV.toFixed(3)} · MYO ${e.dice.MYO.toFixed(3)} · RV ${e.dice.RV.toFixed(3)}</p>
+      </div>`;
+  };
+  $("example-tabs").innerHTML = examples.map((e) =>
+    `<button role="tab"><span class="dot ${e.predicted_group === e.group ? "" : "miss"}"></span>${GROUPS[e.group]}</button>`,
+  ).join("");
+  document.querySelectorAll("#example-tabs button").forEach((b, i) => b.addEventListener("click", () => show(i)));
+  show(0);
+}
+
 showModelResults();
+showExamples();
 loadModel().then(fromQuery).catch((e) => { console.error(e); status(e.message, true); });

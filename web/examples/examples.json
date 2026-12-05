@@ -1,0 +1,172 @@
+[
+  {
+    "id": "patient103",
+    "image": "examples/patient103.webp",
+    "group": "MINF",
+    "predicted_group": "MINF",
+    "confidence": 0.631,
+    "dice": {
+      "RV": 0.826,
+      "MYO": 0.902,
+      "LV": 0.965
+    },
+    "measurements": {
+      "LV_EF": {
+        "predicted": 27.9,
+        "expert": 26.0
+      },
+      "LV_EDV": {
+        "predicted": 173.8,
+        "expert": 178.2
+      },
+      "LV_ESV": {
+        "predicted": 125.3,
+        "expert": 131.8
+      },
+      "RV_EF": {
+        "predicted": 66.8,
+        "expert": 61.6
+      },
+      "MYO_mass": {
+        "predicted": 181.0,
+        "expert": 182.4
+      }
+    }
+  },
+  {
+    "id": "patient107",
+    "image": "examples/patient107.webp",
+    "group": "NOR",
+    "predicted_group": "NOR",
+    "confidence": 0.699,
+    "dice": {
+      "RV": 0.894,
+      "MYO": 0.892,
+      "LV": 0.968
+    },
+    "measurements": {
+      "LV_EF": {
+        "predicted": 59.9,
+        "expert": 61.1
+      },
+      "LV_EDV": {
+        "predicted": 124.0,
+        "expert": 129.9
+      },
+      "LV_ESV": {
+        "predicted": 49.7,
+        "expert": 50.5
+      },
+      "RV_EF": {
+        "predicted": 26.0,
+        "expert": 40.1
+      },
+      "MYO_mass": {
+        "predicted": 78.3,
+        "expert": 72.2
+      }
+    }
+  },
+  {
+    "id": "patient114",
+    "image": "examples/patient114.webp",
+    "group": "HCM",
+    "predicted_group": "HCM",
+    "confidence": 0.514,
+    "dice": {
+      "RV": 0.825,
+      "MYO": 0.922,
+      "LV": 0.892
+    },
+    "measurements": {
+      "LV_EF": {
+        "predicted": 66.7,
+        "expert": 69.7
+      },
+      "LV_EDV": {
+        "predicted": 208.5,
+        "expert": 207.7
+      },
+      "LV_ESV": {
+        "predicted": 69.3,
+        "expert": 63.0
+      },
+      "RV_EF": {
+        "predicted": 44.6,
+        "expert": 44.6
+      },
+      "MYO_mass": {
+        "predicted": 357.4,
+        "expert": 360.7
+      }
+    }
+  },
+  {
+    "id": "patient121",
+    "image": "examples/patient121.webp",
+    "group": "RV",
+    "predicted_group": "NOR",
+    "confidence": 0.697,
+    "dice": {
+      "RV": 0.892,
+      "MYO": 0.921,
+      "LV": 0.965
+    },
+    "measurements": {
+      "LV_EF": {
+        "predicted": 65.9,
+        "expert": 65.7
+      },
+      "LV_EDV": {
+        "predicted": 164.1,
+        "expert": 167.1
+      },
+      "LV_ESV": {
+        "predicted": 56.0,
+        "expert": 57.3
+      },
+      "RV_EF": {
+        "predicted": 45.5,
+        "expert": 41.8
+      },
+      "MYO_mass": {
+        "predicted": 116.2,
+        "expert": 112.9
+      }
+    }
+  },
+  {
+    "id": "patient131",
+    "image": "examples/patient131.webp",
+    "group": "DCM",
+    "predicted_group": "DCM",
+    "confidence": 0.767,
+    "dice": {
+      "RV": 0.894,
+      "MYO": 0.899,
+      "LV": 0.979
+    },
+    "measurements": {
+      "LV_EF": {
+        "predicted": 13.8,
+        "expert": 12.9
+      },
+      "LV_EDV": {
+        "predicted": 237.5,
+        "expert": 241.5
+      },
+      "LV_ESV": {
+        "predicted": 204.9,
+        "expert": 210.3
+      },
+      "RV_EF": {
+        "predicted": 22.0,
+        "expert": 30.6
+      },
+      "MYO_mass": {
+        "predicted": 125.9,
+        "expert": 123.7
+      }
+    }
+  }
+]
