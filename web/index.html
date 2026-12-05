@@ -3,87 +3,131 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cardiac MRI Analysis</title>
+  <title>Cardiac MRI Analysis · in-browser deep learning</title>
   <meta name="description" content="Heart segmentation, ejection fraction, myocardial mass and diagnosis from cardiac MRI, running entirely in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫀</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <h1>Cardiac MRI analysis</h1>
-    <p class="lede">
-      Segments the <span class="tag rv">right ventricle</span>, <span class="tag myo">myocardium</span> and
-      <span class="tag lv">left ventricle</span> on short-axis cine MRI, then measures how well the heart pumps
-      and suggests a diagnosis. The neural network runs <strong>entirely in your browser</strong>: scans never leave
-      your computer.
-    </p>
-    <p class="disclaimer">Research demo, not a medical device.</p>
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow"><span class="pulse"></span> Deep learning · Cardiac MRI · Runs in your browser</div>
+      <h1>Measure heart function from an MRI scan<br><span class="accent">in about two seconds.</span></h1>
+      <p class="lede">
+        A residual U-Net outlines the <b class="c-rv">right ventricle</b>, <b class="c-myo">myocardium</b> and
+        <b class="c-lv">left ventricle</b> on every slice, then computes the ejection fraction, chamber volumes and
+        myocardial mass, and suggests a diagnosis. Inference runs on your own GPU: scans never leave your computer.
+      </p>
+      <div class="stats" id="stats">
+        <div class="stat"><span class="num">–</span><span class="lbl">LV Dice</span></div>
+        <div class="stat"><span class="num">–</span><span class="lbl">LV EF error</span></div>
+        <div class="stat"><span class="num">–</span><span class="lbl">Diagnoses correct</span></div>
+        <div class="stat"><span class="num">0</span><span class="lbl">Bytes uploaded</span></div>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="#analyse">Analyse a scan</a>
+        <a class="btn ghost" href="https://github.com/Vashnavi-jattu/cardiac-mri-analysis" target="_blank" rel="noopener">View code on GitHub</a>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <section class="panel controls">
-      <h2>1. Load a study</h2>
-      <label class="file">End-diastole frame (.nii / .nii.gz)
-        <input type="file" id="ed-file" accept=".nii,.gz">
-      </label>
-      <label class="file">End-systole frame (.nii / .nii.gz)
-        <input type="file" id="es-file" accept=".nii,.gz">
-      </label>
-      <div class="row">
-        <label>Height (cm)<input type="number" id="height" min="50" max="250" placeholder="optional"></label>
-        <label>Weight (kg)<input type="number" id="weight" min="10" max="300" placeholder="optional"></label>
-      </div>
-      <p class="hint">Height and weight let volumes be indexed to body size, which the diagnosis model expects.</p>
-      <label class="check"><input type="checkbox" id="tta" checked> Test-time augmentation (3 passes, more accurate, slower)</label>
-      <button id="run" disabled>Loading model…</button>
-      <div class="progress" id="progress"><div></div></div>
-      <p class="status" id="status"></p>
-      <details class="data-help">
-        <summary>Where do I get a scan?</summary>
-        <p>Register (free) for the <a href="https://humanheart-project.creatis.insa-lyon.fr/database/" target="_blank" rel="noopener">ACDC dataset</a>,
-          open any <code>patientXXX</code> folder and pick the two frames listed as <code>ED</code> and <code>ES</code> in its
-          <code>Info.cfg</code> (for example <code>patient101_frame01.nii.gz</code> and <code>patient101_frame14.nii.gz</code>).</p>
-      </details>
-    </section>
-
-    <section class="panel viewer">
-      <h2>2. Segmentation</h2>
-      <div class="images">
-        <figure><canvas id="seg"></canvas><figcaption>Segmentation overlay</figcaption></figure>
-        <figure><canvas id="unc"></canvas><figcaption>Model uncertainty (entropy): bright = unsure</figcaption></figure>
-      </div>
-      <div class="row view-controls">
-        <div class="toggle" role="group" aria-label="Cardiac phase">
-          <button class="phase active" data-phase="ED">End-diastole</button>
-          <button class="phase" data-phase="ES">End-systole</button>
+  <main class="wrap" id="analyse">
+    <div class="grid">
+      <section class="card controls">
+        <h2><span class="step">1</span> Load a study</h2>
+        <label class="drop" id="ed-drop">
+          <input type="file" id="ed-file" accept=".nii,.gz">
+          <span class="drop-title">End-diastole frame</span>
+          <span class="drop-sub" data-empty="Drop a .nii / .nii.gz file or click">Drop a .nii / .nii.gz file or click</span>
+        </label>
+        <label class="drop" id="es-drop">
+          <input type="file" id="es-file" accept=".nii,.gz">
+          <span class="drop-title">End-systole frame</span>
+          <span class="drop-sub" data-empty="Drop a .nii / .nii.gz file or click">Drop a .nii / .nii.gz file or click</span>
+        </label>
+        <div class="row">
+          <label class="field">Height <small>cm</small><input type="number" id="height" min="50" max="250" placeholder="optional"></label>
+          <label class="field">Weight <small>kg</small><input type="number" id="weight" min="10" max="300" placeholder="optional"></label>
         </div>
-        <label class="slider">Slice <span id="slice-label">–</span>
+        <p class="hint">Height and weight index volumes to body size, which makes the diagnosis more reliable.</p>
+        <label class="switch"><input type="checkbox" id="tta" checked><span class="knob"></span>
+          <span>Test-time augmentation <small>3 passes, more accurate</small></span></label>
+        <button id="run" class="btn primary block" disabled>Loading model…</button>
+        <div class="progress" id="progress"><div></div></div>
+        <p class="status" id="status"></p>
+        <details class="data-help">
+          <summary>Where do I get a scan?</summary>
+          <p>Register (free) for the <a href="https://humanheart-project.creatis.insa-lyon.fr/database/" target="_blank" rel="noopener">ACDC dataset</a>,
+            open any <code>patientXXX</code> folder and pick the two frames listed as <code>ED</code> and <code>ES</code> in its
+            <code>Info.cfg</code>, e.g. <code>patient101_frame01.nii.gz</code> and <code>patient101_frame14.nii.gz</code>.</p>
+        </details>
+      </section>
+
+      <section class="card viewer">
+        <div class="card-head">
+          <h2><span class="step">2</span> Segmentation</h2>
+          <div class="toggle" role="group" aria-label="Cardiac phase">
+            <button class="phase active" data-phase="ED">Diastole</button>
+            <button class="phase" data-phase="ES">Systole</button>
+          </div>
+        </div>
+        <div class="images">
+          <figure>
+            <div class="screen"><canvas id="seg"></canvas><div class="placeholder">Segmentation appears here</div></div>
+            <figcaption>
+              <span class="legend"><i class="sw rv"></i>RV</span>
+              <span class="legend"><i class="sw myo"></i>Myocardium</span>
+              <span class="legend"><i class="sw lv"></i>LV</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="screen"><canvas id="unc"></canvas><div class="placeholder">Uncertainty map</div></div>
+            <figcaption><span class="legend"><i class="ramp"></i>Model uncertainty: bright = unsure</span></figcaption>
+          </figure>
+        </div>
+        <label class="slider">
+          <span>Slice <b id="slice-label">–</b> <small>base → apex</small></span>
           <input type="range" id="slice" min="0" max="0" value="0" disabled>
         </label>
-      </div>
+      </section>
+
+      <section class="card results">
+        <h2><span class="step">3</span> Heart function</h2>
+        <div id="ef-card" class="ef empty-state">
+          <div class="ef-top"><span class="ef-label">LV ejection fraction</span><span class="pill" id="ef-pill">–</span></div>
+          <div class="ef-value" id="ef-value">–</div>
+          <div class="ef-scale"><div class="band"></div><div class="marker" id="ef-marker"></div></div>
+          <div class="ef-ticks"><span>0</span><span>40</span><span>50</span><span>75</span><span>100 %</span></div>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <h3>Suggested diagnosis</h3>
+        <div id="diagnosis" class="bars"><p class="muted">Run an analysis to see the diagnosis.</p></div>
+      </section>
+    </div>
+
+    <section class="card about">
+      <h2>How well does it work?</h2>
+      <div id="model-results"></div>
     </section>
 
-    <section class="panel results">
-      <h2>3. Heart function</h2>
-      <table id="metrics"><tbody><tr><td class="empty">Run an analysis to see measurements.</td></tr></tbody></table>
-      <h3>Suggested diagnosis</h3>
-      <div id="diagnosis" class="bars"><p class="empty">–</p></div>
+    <section class="card about">
+      <h2>How it works</h2>
+      <ol class="pipeline">
+        <li><b>Preprocess</b><span>Each frame is resampled to 1.25 mm pixels and centre-cropped to 192 × 192, exactly as in training.</span></li>
+        <li><b>Segment</b><span>A residual U-Net (PyTorch → ONNX) labels every pixel on WebGPU, or WebAssembly as a fallback.</span></li>
+        <li><b>Refine</b><span>Predictions are averaged over flipped copies and mapped back to the scanner's native resolution.</span></li>
+        <li><b>Measure</b><span>Voxel counts × voxel size give volumes, ejection fraction and myocardial mass (1.05 g/ml).</span></li>
+        <li><b>Diagnose</b><span>A random forest trained on expert-annotated hearts maps the measurements to one of five diagnoses.</span></li>
+      </ol>
     </section>
   </main>
 
-  <section class="panel about">
-    <h2>How well does it work?</h2>
-    <div id="model-results"></div>
-    <h2>How it works</h2>
-    <ol>
-      <li>Each frame is resampled to 1.25 mm pixels and centre-cropped to 192 × 192, the same preprocessing used in training.</li>
-      <li>A residual U-Net with a dilated bottleneck, trained in PyTorch and exported to ONNX, labels every pixel of every slice (WebGPU when available, otherwise WebAssembly).</li>
-      <li>Predictions are averaged over flipped copies (test-time augmentation) and mapped back to the scanner's native resolution.</li>
-      <li>Voxel counts × voxel size give the chamber volumes, ejection fraction and myocardial mass (× 1.05 g/ml).</li>
-      <li>A random forest trained on expert-annotated hearts turns these measurements into a diagnosis.</li>
-    </ol>
-    <p>Code, training pipeline and evaluation: <a href="https://github.com/Vashnavi-jattu/cardiac-mri-analysis" target="_blank" rel="noopener">GitHub</a>.
-      Trained on the ACDC dataset (Bernard et al., IEEE TMI 2018).</p>
-  </section>
+  <footer class="wrap">
+    <p>Built by <b>Vashnavi Jattu</b> ·
+      <a href="https://github.com/Vashnavi-jattu/cardiac-mri-analysis" target="_blank" rel="noopener">Source code</a> ·
+      Trained on the ACDC dataset (Bernard et al., IEEE TMI 2018)</p>
+    <p class="muted">Research demo, not a medical device. Do not use for clinical decisions.</p>
+  </footer>
 
   <script type="module" src="js/app.js"></script>
 </body>

@@ -100,22 +100,37 @@ function draw() {
     const t = u - i;
     uncPx.data.set([0, 1, 2].map((k) => MAGMA[i][k] * (1 - t) + MAGMA[i + 1][k] * t).concat(255), p * 4);
   }
+  document.querySelectorAll(".screen").forEach((el) => el.classList.add("has-image"));
   segCtx.putImageData(segPx, 0, 0);
   uncCtx.putImageData(uncPx, 0, 0);
 }
 
+function efClass(ef) {
+  if (Number.isNaN(ef)) return "";
+  if (ef < 40) return "bad";
+  if (ef < 50 || ef > 75) return "warn";
+  return "good";
+}
+
 function showMetrics(idx) {
-  const rows = [
-    ["LV ejection fraction", `${idx.LV_EF.toFixed(1)} %`, interpretLvef(idx.LV_EF)],
-    ["LV end-diastolic volume", `${idx.LV_EDV.toFixed(0)} ml`, idx.LV_EDV_i ? `${idx.LV_EDV_i.toFixed(0)} ml/m²` : ""],
-    ["LV end-systolic volume", `${idx.LV_ESV.toFixed(0)} ml`, idx.LV_ESV_i ? `${idx.LV_ESV_i.toFixed(0)} ml/m²` : ""],
-    ["LV stroke volume", `${idx.LV_SV.toFixed(0)} ml`, ""],
-    ["RV ejection fraction", `${idx.RV_EF.toFixed(1)} %`, ""],
-    ["RV end-diastolic volume", `${idx.RV_EDV.toFixed(0)} ml`, idx.RV_EDV_i ? `${idx.RV_EDV_i.toFixed(0)} ml/m²` : ""],
-    ["Myocardial mass", `${idx.MYO_mass.toFixed(0)} g`, idx.MYO_mass_i ? `${idx.MYO_mass_i.toFixed(0)} g/m²` : ""],
+  const ef = idx.LV_EF;
+  $("ef-card").classList.remove("empty-state");
+  $("ef-value").textContent = Number.isNaN(ef) ? "–" : `${ef.toFixed(1)} %`;
+  $("ef-pill").textContent = interpretLvef(ef);
+  $("ef-pill").className = `pill ${efClass(ef)}`;
+  $("ef-marker").style.left = `${Math.min(Math.max(ef, 0), 100)}%`;
+  const per = (k, unit) => (idx[`${k}_i`] ? `${idx[`${k}_i`].toFixed(0)} ${unit}/m² indexed` : "");
+  const cards = [
+    ["LV end-diastolic volume", idx.LV_EDV.toFixed(0), "ml", per("LV_EDV", "ml")],
+    ["LV end-systolic volume", idx.LV_ESV.toFixed(0), "ml", per("LV_ESV", "ml")],
+    ["LV stroke volume", idx.LV_SV.toFixed(0), "ml", "blood ejected per beat"],
+    ["Myocardial mass", idx.MYO_mass.toFixed(0), "g", per("MYO_mass", "g")],
+    ["RV ejection fraction", idx.RV_EF.toFixed(1), "%", ""],
+    ["RV end-diastolic volume", idx.RV_EDV.toFixed(0), "ml", per("RV_EDV", "ml")],
   ];
-  $("metrics").innerHTML = "<tbody>" + rows.map(([a, b, c]) =>
-    `<tr><td>${a}</td><td class="value">${b}</td><td class="note">${c}</td></tr>`).join("") + "</tbody>";
+  $("metrics").innerHTML = cards.map(([k, v, u, sub]) =>
+    `<div class="metric"><div class="k">${k}</div><div class="v">${v} <small>${u}</small></div><div class="s">${sub}</div></div>`,
+  ).join("");
 }
 
 function showDiagnosis(proba, hasBsa) {
@@ -133,19 +148,24 @@ async function showModelResults() {
     const r = await (await fetch("model/results.json")).json();
     const d = r.deployed;
     const fmt = (x, n = 3) => (x == null ? "–" : x.toFixed(n));
+    const stats = document.querySelectorAll("#stats .num");
+    stats[0].textContent = fmt(d.dice.LV);
+    stats[1].textContent = `${fmt(d.clinical.LV_EF.mae, 1)} pts`;
+    stats[2].textContent = `${Math.round(d.diagnosis_accuracy * d.patients)}/${d.patients}`;
     const rows = (r.compared.length ? r.compared : [d]).map((m) => `
       <tr class="${m.model === d.model ? "deployed" : ""}">
-        <td>${m.model}${m.model === d.model ? " (this demo)" : ""}</td>
+        <td>${m.model}${m.model === d.model ? '<span class="badge">THIS DEMO</span>' : ""}</td>
+        <td>${(m.parameters / 1e6).toFixed(1)} M</td>
         <td>${fmt(m.dice.LV)}</td><td>${fmt(m.dice.MYO)}</td><td>${fmt(m.dice.RV)}</td>
         <td>${fmt(m.clinical.LV_EF.mae, 2)}</td><td>${fmt(m.clinical.MYO_mass.mae, 1)}</td>
-        <td>${Math.round(100 * m.diagnosis_accuracy)} %</td>
+        <td>${Math.round(m.diagnosis_accuracy * m.patients)}/${m.patients}</td>
       </tr>`).join("");
     $("model-results").innerHTML = `
-      <p>Measured on ${d.patients} patients held out from training. Dice measures overlap with the expert outline
-      (1 = perfect). Errors are mean absolute differences from the expert-derived value.</p>
-      <div class="compare"><table>
-        <thead><tr><th>Model</th><th>Dice LV</th><th>Dice MYO</th><th>Dice RV</th>
-          <th>LV EF error (pts)</th><th>Myocardial mass error (g)</th><th>Diagnosis correct</th></tr></thead>
+      <p class="muted">Evaluated on ${d.patients} patients held out from training (2 per diagnosis). Dice is overlap with
+      the expert outline (1 = perfect); errors are mean absolute differences from values measured on the expert outlines.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th>Params</th><th>Dice LV</th><th>Dice MYO</th><th>Dice RV</th>
+          <th>LV EF error (pts)</th><th>Mass error (g)</th><th>Diagnosis</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
   } catch (e) {
     console.warn(e);
@@ -200,6 +220,24 @@ $("run").addEventListener("click", async () => {
   await analyse(await ed.arrayBuffer(), await es.arrayBuffer());
 });
 $("slice").addEventListener("input", draw);
+for (const id of ["ed", "es"]) {
+  const zone = $(`${id}-drop`);
+  const input = $(`${id}-file`);
+  const sub = zone.querySelector(".drop-sub");
+  const update = () => {
+    const f = input.files[0];
+    zone.classList.toggle("filled", Boolean(f));
+    sub.textContent = f ? `✓ ${f.name}` : sub.dataset.empty;
+  };
+  input.addEventListener("change", update);
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zone.classList.remove("over");
+    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; update(); }
+  });
+}
 document.querySelectorAll(".phase").forEach((b) => b.addEventListener("click", () => {
   phase = b.dataset.phase;
   document.querySelectorAll(".phase").forEach((x) => x.classList.toggle("active", x === b));
