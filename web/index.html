@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cardiac MRI Analysis</title>
+  <meta name="description" content="Heart segmentation, ejection fraction, myocardial mass and diagnosis from cardiac MRI, running entirely in your browser.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Cardiac MRI analysis</h1>
+    <p class="lede">
+      Segments the <span class="tag rv">right ventricle</span>, <span class="tag myo">myocardium</span> and
+      <span class="tag lv">left ventricle</span> on short-axis cine MRI, then measures how well the heart pumps
+      and suggests a diagnosis. The neural network runs <strong>entirely in your browser</strong>: scans never leave
+      your computer.
+    </p>
+    <p class="disclaimer">Research demo, not a medical device.</p>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <h2>1. Load a study</h2>
+      <label class="file">End-diastole frame (.nii / .nii.gz)
+        <input type="file" id="ed-file" accept=".nii,.gz">
+      </label>
+      <label class="file">End-systole frame (.nii / .nii.gz)
+        <input type="file" id="es-file" accept=".nii,.gz">
+      </label>
+      <div class="row">
+        <label>Height (cm)<input type="number" id="height" min="50" max="250" placeholder="optional"></label>
+        <label>Weight (kg)<input type="number" id="weight" min="10" max="300" placeholder="optional"></label>
+      </div>
+      <p class="hint">Height and weight let volumes be indexed to body size, which the diagnosis model expects.</p>
+      <label class="check"><input type="checkbox" id="tta" checked> Test-time augmentation (3 passes, more accurate, slower)</label>
+      <button id="run" disabled>Loading model…</button>
+      <div class="progress" id="progress"><div></div></div>
+      <p class="status" id="status"></p>
+      <details class="data-help">
+        <summary>Where do I get a scan?</summary>
+        <p>Register (free) for the <a href="https://humanheart-project.creatis.insa-lyon.fr/database/" target="_blank" rel="noopener">ACDC dataset</a>,
+          open any <code>patientXXX</code> folder and pick the two frames listed as <code>ED</code> and <code>ES</code> in its
+          <code>Info.cfg</code> (for example <code>patient101_frame01.nii.gz</code> and <code>patient101_frame14.nii.gz</code>).</p>
+      </details>
+    </section>
+
+    <section class="panel viewer">
+      <h2>2. Segmentation</h2>
+      <div class="images">
+        <figure><canvas id="seg"></canvas><figcaption>Segmentation overlay</figcaption></figure>
+        <figure><canvas id="unc"></canvas><figcaption>Model uncertainty (entropy): bright = unsure</figcaption></figure>
+      </div>
+      <div class="row view-controls">
+        <div class="toggle" role="group" aria-label="Cardiac phase">
+          <button class="phase active" data-phase="ED">End-diastole</button>
+          <button class="phase" data-phase="ES">End-systole</button>
+        </div>
+        <label class="slider">Slice <span id="slice-label">–</span>
+          <input type="range" id="slice" min="0" max="0" value="0" disabled>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel results">
+      <h2>3. Heart function</h2>
+      <table id="metrics"><tbody><tr><td class="empty">Run an analysis to see measurements.</td></tr></tbody></table>
+      <h3>Suggested diagnosis</h3>
+      <div id="diagnosis" class="bars"><p class="empty">–</p></div>
+    </section>
+  </main>
+
+  <section class="panel about">
+    <h2>How well does it work?</h2>
+    <div id="model-results"></div>
+    <h2>How it works</h2>
+    <ol>
+      <li>Each frame is resampled to 1.25 mm pixels and centre-cropped to 192 × 192, the same preprocessing used in training.</li>
+      <li>A residual U-Net with a dilated bottleneck, trained in PyTorch and exported to ONNX, labels every pixel of every slice (WebGPU when available, otherwise WebAssembly).</li>
+      <li>Predictions are averaged over flipped copies (test-time augmentation) and mapped back to the scanner's native resolution.</li>
+      <li>Voxel counts × voxel size give the chamber volumes, ejection fraction and myocardial mass (× 1.05 g/ml).</li>
+      <li>A random forest trained on expert-annotated hearts turns these measurements into a diagnosis.</li>
+    </ol>
+    <p>Code, training pipeline and evaluation: <a href="https://github.com/Vashnavi-jattu/cardiac-mri-analysis" target="_blank" rel="noopener">GitHub</a>.
+      Trained on the ACDC dataset (Bernard et al., IEEE TMI 2018).</p>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
