@@ -21,11 +21,11 @@ Development results on the 50 ACDC patients available locally: 40 for training a
 
 | Model | Params | Dice LV | Dice MYO | Dice RV | HD95 RV (mm) | LV EF error | RV EF error | Myocardial mass error | Diagnosis |
 |---|---|---|---|---|---|---|---|---|---|
-| U-Net | 7.8 M | 0.946 | **0.911** | 0.885 | 6.4 | 2.96 pts | 7.42 pts | 3.4 g | 9/10 |
-| **Residual U-Net, dilated bottleneck** (deployed) | 8.0 M | **0.954** | 0.910 | **0.899** | **5.7** | **1.64 pts** | **5.74 pts** | 3.5 g | 9/10 |
-<!-- RESNET_ROW -->
+| U-Net | 7.8 M | 0.946 | 0.911 | 0.885 | 6.4 | 2.96 pts | 7.42 pts | 3.4 g | 9/10 |
+| **Residual U-Net, dilated bottleneck** (deployed) | 8.0 M | **0.954** | 0.910 | 0.899 | 5.7 | **1.64 pts** | **5.74 pts** | 3.5 g | 9/10 |
+| U-Net on ImageNet-pretrained ResNet-34 | 25.9 M | 0.952 | **0.913** | **0.901** | **5.1** | 2.09 pts | 6.24 pts | 4.8 g | **10/10** |
 
-The residual U-Net roughly halves the left-ventricular ejection-fraction error (1.6 points, r = 0.996), well inside the 3-5 point variability usually reported between expert readers. The right ventricle is the hardest structure, as in the ACDC challenge, because its thin wall is hard to delineate at the base of the heart. The diagnosis model reaches 87.5 % in 5-fold cross-validation on expert-derived features and 9/10 on the test patients using the network's own masks.
+The pretrained ResNet-34 encoder helps most on the right ventricle, but with 3x the parameters it is less accurate on the clinical measurements, so the residual U-Net is deployed. It roughly halves the plain U-Net's left-ventricular ejection-fraction error (1.6 points, r = 0.996), well inside the 3-5 point variability usually reported between expert readers. The right ventricle is the hardest structure, as in the ACDC challenge, because its thin wall is hard to delineate at the base of the heart. The diagnosis model reaches 87.5 % in 5-fold cross-validation on expert-derived features and 9/10 on the test patients using the network's own masks.
 
 ![Predicted vs expert-derived clinical measurements and Bland-Altman plots](assets/clinical_agreement.png)
 
