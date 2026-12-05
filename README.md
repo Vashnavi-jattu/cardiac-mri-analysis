@@ -2,7 +2,7 @@
 
 **End-to-end deep learning pipeline that turns a cardiac cine-MRI scan into the numbers a cardiologist uses:** it segments the heart's chambers, measures their volumes, computes the **ejection fraction** and **myocardial mass**, and suggests a **diagnosis**. Includes an interactive web demo with per-pixel uncertainty maps.
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c) ![ONNX](https://img.shields.io/badge/ONNX-Runtime%20Web-005ced)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c) ![ONNX](https://img.shields.io/badge/ONNX-Runtime%20Web-005ced) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 ### [▶ Try the live demo](https://huggingface.co/spaces/vash-jattu/cardiac-mri-analysis)
 
@@ -103,3 +103,7 @@ This project uses the ACDC dataset. Any use of the data must cite:
 > O. Bernard, A. Lalande, C. Zotti, F. Cervenansky, et al. "Deep Learning Techniques for Automatic MRI Cardiac Multi-structures Segmentation and Diagnosis: Is the Problem Solved?" *IEEE Transactions on Medical Imaging*, 37(11):2514-2525, 2018. doi:10.1109/TMI.2018.2837502
 
 Patient data is never committed to this repository.
+
+## License
+
+Code: [MIT](LICENSE). The ACDC data and models trained on it are subject to the dataset's own terms of use.

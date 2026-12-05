@@ -24,6 +24,7 @@ colorTo: blue
 sdk: static
 app_file: index.html
 pinned: false
+license: mit
 short_description: Heart segmentation, ejection fraction and diagnosis from MRI
 ---
 
